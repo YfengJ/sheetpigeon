@@ -37,7 +37,7 @@ The browser tests open the single HTML file using `file://` with networking disa
 
 The [equipment example](../examples/copies.md) combines an existing workbook, a UTF-16 CSV and a late semicolon-separated CSV. CLI checks cover both languages, including the single missing field and its exact source after follow-up. Browser checks load the Chinese files into the English interface and verify the composite IDs, zero and late date.
 
-The layout script checks 19 widths from 320 to 1920 pixels across 21 page states, including long names. It runs automated axe checks on 19 states. These checks complement manual review. They cannot establish full accessibility or ensure every device behaves identically.
+The layout script checks 19 widths from 320 to 1920 pixels across 21 page states, including long names. The sample conflict also has eight phone checks across the two languages. All three choices must be on screen and tappable without scrolling at 360×640, 375×667, 375×710 and 390×844. The script runs automated axe checks on 19 states. These checks complement manual review. They cannot establish full accessibility or ensure every device behaves identically.
 
 ## Spreadsheet application check
 

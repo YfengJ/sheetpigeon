@@ -217,8 +217,9 @@ export function Review({
     pending: t('Every record and required field received a reply.', '所有记录和必填项都已收到。'),
     issues: t('No skipped items here.', '没有符合条件的跳过记录。'),
   }[section]
+  const single = section === 'conflicts' && report.conflicts === 1 && !query && !group
   return (
-    <section class="view review">
+    <section class={'view review' + (single ? ' oneConflict' : '')}>
       <div class="viewTitle">
         <div>
           <h1>{t('Review replies', '核对回表')}</h1>

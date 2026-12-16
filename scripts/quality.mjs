@@ -88,6 +88,32 @@ async function suite(language) {
   await click('.pitch .secondary')
   await page.locator('.decisionCard').waitFor()
   await check('conflicts')
+  // Especially on short phones the export bar must not cover the recount.
+  for (const [width, height] of [
+    [360, 640],
+    [375, 667],
+    [375, 710],
+    [390, 844],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await page.evaluate(() => window.scrollTo(0, 0))
+    const choices = await page.locator('.proposal button').evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const box = button.getBoundingClientRect()
+        const target = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2)
+        return {
+          value: button.querySelector('strong')?.textContent,
+          visible: box.y >= 0 && box.bottom <= innerHeight && button.contains(target),
+        }
+      }),
+    )
+    assert.deepEqual(
+      choices,
+      ['24', '21', '23'].map((value) => ({ value, visible: true })),
+      language + ' ' + width + 'x' + height + ' should show all choices without scrolling',
+    )
+  }
+  await page.setViewportSize({ width: 1280, height: 845 })
   await click('.proposal:last-child button')
   await click('.stickyControls .primary')
   await check('export')
