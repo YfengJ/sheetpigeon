@@ -192,7 +192,7 @@ function locate(batch: Batch, file: FileData): Matched {
       break
     }
   }
-  if (/\.csv$/i.test(file.name)) scan(csvGrid(file.bytes), 1)
+  if (/\.csv$/i.test(file.name)) scan(csvGrid(file.bytes, names), 1)
   else {
     need(/\.xlsx$/i.test(file.name), 'Use .xlsx, .csv or ZIP replies.', '回表支持 .xlsx、.csv 或 ZIP。')
     const b = openBook(file.bytes)

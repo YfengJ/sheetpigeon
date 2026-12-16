@@ -207,3 +207,61 @@ test('decimal zeros in row heights or column widths do not disclose invisible da
   assert.equal(info.headers[1].reason, 'hidden')
   assert.deepEqual(info.headers[1].sample, [])
 })
+
+test('CSV uses field structure and declared separators even when punctuation dominates a note', () => {
+  for (const [sep, note] of [
+    [';', '1,2,3,4,5,6,7'],
+    ['\t', '1,2,3,4,5,6,7'],
+    [',', 'a;b;c;d;e;f;g'],
+  ]) {
+    for (const directive of ['', 'sep=' + sep + '\r\n']) {
+      const csv = directive + ['ID', 'Value', 'Note'].join(sep) + '\r\n' + ['001', '0', note].join(sep)
+      const row = csvGrid(enc.encode(csv)).rows.at(-1)!
+      assert.deepEqual(
+        [...row.cells.values()].map((c) => c.v),
+        ['001', '0', note],
+      )
+      assert.equal(row.n, directive ? 3 : 2)
+    }
+  }
+  assert.throws(() => csvGrid(enc.encode('ID,Value\n1,"broken"x')), /closing CSV quote/)
+})
+
+test('Excel Unicode text with a BOM preserves Chinese labels, punctuation and IDs in either byte order', () => {
+  for (const bigEndian of [false, true]) {
+    const bytes = Buffer.from('\uFEFF工号\t备注\r\n001\t"已核对 📦\n下周,再验"', 'utf16le')
+    if (bigEndian) bytes.swap16()
+    const grid = csvGrid(bytes)
+    assert.equal(grid.rows[0].cells.get(1)?.v, '工号')
+    assert.equal(grid.rows[1].cells.get(1)?.v, '001')
+    assert.equal(grid.rows[1].cells.get(2)?.v, '已核对 📦\n下周,再验')
+    assert.throws(() => csvGrid(bytes.subarray(0, bytes.length - 1)))
+  }
+})
+
+test('CSV matching prioritizes known headers over comma-heavy preambles in a regional export', () => {
+  const bytes = raw()
+  const batch = prepare(
+    readGrid(openBook(bytes), 'A'),
+    {
+      sheet: 'A',
+      header: 5,
+      keys: ['ID'],
+      show: [],
+      edit: [{ name: 'Value', rule: 'number' }],
+      mode: 'plain',
+    },
+    digest(bytes),
+  )
+  const csv = enc.encode(
+    'Weekly, export, section, A\nA,B,C,D\nText, text, text, text\nID;Value;Note\n001;0;red,blue,green,orange\n002;7;one,two,three,four',
+  )
+  const report = reconcile(batch, [{ name: 'region.csv', bytes: csv }])
+  assert.equal(report.received, 2)
+  assert.equal(report.warnings, 0)
+  assert.deepEqual(
+    report.changes.map((c) => c.variants[0].v),
+    [0, 7],
+  )
+  assert.equal(report.changes[0].variants[0].sources[0].cell, 'B5')
+})
