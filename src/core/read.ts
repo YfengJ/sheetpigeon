@@ -199,15 +199,18 @@ export function readGrid(book: Book, name: string): Grid {
     raw = '',
     inText = false,
     phonetic = false
+  const zero = (s?: string) => s != null && s.trim() !== '' && Number(s) === 0
+  let rowsHiddenByDefault = false
   let guarded = false,
     num = 0,
     col = 0,
     count = 0
   parseXml(part(book.parts, tab.path), {
     open(tag, a, parent) {
+      if (tag === 'sheetFormatPr') rowsHiddenByDefault = yes(a.zeroHeight) || zero(a.defaultRowHeight)
       if (tag === 'sheetProtection' && a.sheet !== '0' && a.sheet !== 'false') guarded = true
       if (tag === 'mergeCell' && a.ref) blocks.push(range(a.ref))
-      if (tag === 'col' && parent === 'cols' && (yes(a.hidden) || a.width === '0')) {
+      if (tag === 'col' && parent === 'cols' && (yes(a.hidden) || zero(a.width))) {
         const lo = +a.min,
           hi = +a.max
         need(
@@ -225,7 +228,12 @@ export function readGrid(book: Book, name: string): Grid {
           '工作表行号重复或异常。',
         )
         num = n
-        row = { n, cells: new Map(), hidden: yes(a.hidden) || a.ht === '0' }
+        row = {
+          n,
+          cells: new Map(),
+          hidden:
+            yes(a.hidden) || zero(a.ht) || (rowsHiddenByDefault && a.hidden == null && a.ht == null),
+        }
         col = 0
       }
       if (!row) return

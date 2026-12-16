@@ -227,7 +227,13 @@ function locate(batch: Batch, file: FileData): Matched {
 function validNumber(s: string) {
   if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(s)) return false
   const n = Number(s)
-  return Number.isFinite(n) && Math.abs(n) < 1e15 && (!/[1-9]/.test(s.split(/e/i)[0]) || n !== 0)
+  const significant = s
+    .split(/e/i)[0]
+    .replace(/[+.-]/g, '')
+    .replace(/^0+|0+$/g, '')
+  return (
+    significant.length <= 15 && Number.isFinite(n) && Math.abs(n) < 1e15 && (!significant || n !== 0)
+  )
 }
 function coerce(
   src: Cell,
@@ -261,7 +267,7 @@ function coerce(
     return target?.date && typeof target.v !== 'string' ? n : str
   }
   if (typed === 'number' || typed === 'count') {
-    if (src.date || typeof raw === 'boolean') return
+    if (src.date || target?.date || typeof raw === 'boolean') return
     const s = String(raw).trim()
     if (!validNumber(s)) return
     const n = Number(s)

@@ -1,4 +1,4 @@
-import { local, need, type Edit, type Lang, type Value } from './common.ts'
+import { local, need, storageType, type Edit, type Lang, type Value } from './common.ts'
 import { reasons, type Change, type Report } from './replies.ts'
 import type { Batch } from './plan.ts'
 import { tables, type Table } from './write.ts'
@@ -93,6 +93,9 @@ export function audit(batch: Batch, report: Report, decisions: Decisions, lang: 
           src.file,
           src.sheet,
           src.cell,
+          storageType(c.old, lang),
+          storageType(v.v, lang),
+          pick < 0 ? '' : storageType(pick === 0 ? c.old : c.variants[pick - 1].v, lang),
         ])
     })
   }
@@ -102,8 +105,8 @@ export function audit(batch: Batch, report: Report, decisions: Decisions, lang: 
       t('Changes', '改动明细'),
       t('Proposed changes and decisions', '各份回表的填报值和取舍'),
       props(
-        'Master sheet|Cell|ID|Group|Context|Column|Original|Submitted|Final|Decision|Source file|Source sheet|Source cell',
-        '总表工作表|总表位置|编号|分组|参照信息|列名|原值|填报值|最终值|处理方式|来源文件|来源工作表|来源位置',
+        'Master sheet|Cell|ID|Group|Context|Column|Original|Submitted|Final|Decision|Source file|Source sheet|Source cell|Original type|Submitted type|Final type',
+        '总表工作表|总表位置|编号|分组|参照信息|列名|原值|填报值|最终值|处理方式|来源文件|来源工作表|来源位置|原值类型|填报类型|最终类型',
       ),
       edits,
     ),

@@ -78,6 +78,13 @@ export type Value = string | number | boolean | null
 export const blank = (v: Value | undefined) => v == null || (typeof v === 'string' && !v.trim())
 export const valueText = (v: Value | undefined) =>
   v == null ? '' : typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : String(v)
+export function storageType(value: Value, lang: Lang) {
+  const t = local(lang)
+  if (value === null) return t('Blank', '空白')
+  if (typeof value === 'number') return t('Number', '数字')
+  if (typeof value === 'boolean') return t('Boolean', '布尔值')
+  return t('Text', '文本')
+}
 export type Cell = {
   v: Value
   style?: number

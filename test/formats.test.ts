@@ -194,3 +194,16 @@ test('formula submissions do not merge from a cached value', () => {
   assert.equal(review.issues.find((i) => !i.info)?.reason, 'formula')
   assert.equal(review.changes.length, 0)
 })
+
+test('decimal zeros in row heights or column widths do not disclose invisible data', () => {
+  const bytes = modify(raw(), (s) =>
+    s
+      .replace('r="7" ht="16"', 'r="7" ht="0.00"')
+      .replace(/min="3" max="3" width="[0-9.]+"/, 'min="3" max="3" width="0.00"'),
+  )
+  const info = inspect(readGrid(openBook(bytes), 'A'))
+  assert.equal(info.count, 1)
+  assert.equal(info.hiddenRows, 1)
+  assert.equal(info.headers[1].reason, 'hidden')
+  assert.deepEqual(info.headers[1].sample, [])
+})

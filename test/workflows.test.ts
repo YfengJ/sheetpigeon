@@ -281,3 +281,79 @@ test('seeded permutation roundtrips with repeated SKUs and composite record IDs'
     })
   }
 })
+
+test('reusing a plan on a later workbook applies the current range, preserves role order, and ignores unknown options', () => {
+  const s = master([
+    ['1', 'A', 4, 'first'],
+    ['2', 'A', 5, 'next'],
+    ['3', 'B', 6, 'last'],
+  ])
+  const plan = {
+    ...plain,
+    keys: ['Group', 'ID'],
+    sheet: 'Previous',
+    header: 1,
+    end: 3,
+    extra: 'unused',
+    edit: [{ name: 'Remark', rule: 'text', extra: 'hidden' }, ...plain.edit],
+  }
+  const suggestion = s.suggest(enc.encode(JSON.stringify(plan)), 'Ledger', 5, 8).suggestion!
+  assert.equal(s.batch, undefined)
+  assert.deepEqual(suggestion.keys, ['Group', 'ID'])
+  assert.doesNotMatch(JSON.stringify(suggestion), /unused|hidden/)
+  assert.equal(suggestion.header, 5)
+  assert.equal(suggestion.end, 8)
+  const snapshot = s.configure(suggestion)
+  assert.equal(snapshot.catalog?.count, 3)
+  assert.deepEqual(snapshot.columns, ['Group', 'ID', 'Remark', 'Qty'])
+  assert.throws(() => s.suggest(enc.encode('{'), 'Ledger', 5, 8), /JSON/)
+  assert.throws(
+    () => s.suggest(enc.encode(JSON.stringify({ ...plan, keys: ['Missing'] })), 'Ledger', 5, 8),
+    /Unavailable/,
+  )
+  assert.deepEqual(s.snapshot().plan, suggestion)
+})
+
+test('mixed text and numeric proposals with identical labels stay distinct in decisions and review files', () => {
+  const s = master([['01', 'A', null, '']])
+  s.configure({ ...plain, edit: [{ name: 'Qty', rule: 'same' }] })
+  const f = file('one', {
+    name: 'Ledger',
+    title: 'One',
+    cols: [{ name: 'ID' }, { name: 'Qty' }],
+    data: [['01', 12]],
+  })
+  const change = s.receive([f, csv('ID,Qty\n01,12')]).report!.changes[0]
+  assert.equal(change.variants.length, 2)
+  assert.deepEqual(
+    change.variants.map((v) => v.v),
+    ['12', 12],
+  )
+  const audit = readGrid(openBook(s.output({ ...opts, kind: 'audit' }).bytes), 'Changes')
+  assert.deepEqual(
+    audit.rows.slice(3).map((r) => r.cells.get(16)?.v),
+    ['Text', 'Number'],
+  )
+  const written = readGrid(
+    openBook(s.output({ ...opts, kind: 'merged', decisions: { [change.id]: 2 } }).bytes),
+    'Ledger',
+  )
+  assert.equal(written.rows[3].cells.get(4)?.v, 12)
+})
+test('ambiguous precision and numeric underflow are flagged rather than rounded', () => {
+  const s = master([
+    ['01', 'A', 5, ''],
+    ['02', 'A', 6, ''],
+    ['03', 'A', 7, ''],
+    ['04', 'A', 8, ''],
+  ])
+  s.configure({ ...plain, edit: [{ name: 'Qty', rule: 'number' }] })
+  const { report } = s.receive([
+    csv('ID,Qty\n01,0.12345678901234567\n02,1e-999\n03,1.2300000000000000000\n04,0.0'),
+  ])
+  assert.equal(report!.warnings, 2)
+  assert.deepEqual(
+    report!.changes.map((c) => c.variants[0].v),
+    [1.23, 0],
+  )
+})

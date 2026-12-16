@@ -43,6 +43,10 @@ for (const lang of ['en', 'zh'] as const) {
       assert.equal(parts.length, 2)
       const final = openBook(parts[0])
       const grid = readGrid(final, final.tabs[0].name)
+      const summary = readGrid(final, t('Summary', '汇总'))
+      assert.equal(summary.rows.at(-1)!.cells.get(4)?.formula, 'SUM(' + grid.name + '!F6:F17)')
+      assert.equal(summary.rows.at(-1)!.cells.get(4)?.v, null)
+      assert.equal(grid.rows[3].cells.get(9)?.formula, 'IF(ISNUMBER(F6),F6-E6,"")')
       const rows = grid.rows.filter((r) => r.n > 5)
       assert.deepEqual(
         rows.map((r) => r.cells.get(6)?.v),

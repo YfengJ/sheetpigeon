@@ -1,8 +1,58 @@
-import { local, type Lang, type Plan, type FileData } from './core/common.ts'
+import { enc, local, type Lang, type Plan, type FileData } from './core/common.ts'
 import { tables, type Column } from './core/write.ts'
 import { Session } from './core/session.ts'
 import { formData } from './core/plan.ts'
-import { pack } from './core/archive.ts'
+import { pack, unpack, text } from './core/archive.ts'
+import { xml } from './core/xml.ts'
+
+// Only the built-in fictional master gets formulas. The outgoing form writer
+// accepts values only, including for text that starts with an equals sign.
+function calculatedSample(bytes: Uint8Array, lang: Lang) {
+  const parts = unpack(bytes)
+  const inventory = 'xl/worksheets/sheet1.xml',
+    summary = 'xl/worksheets/sheet2.xml'
+  const sheet = local(lang)('Inventory', '库存')
+  const formula = (ref: string, expression: string, cached: number | null) =>
+    '<c r="' +
+    ref +
+    '" s="9"' +
+    (cached === null ? ' t="str"' : '') +
+    '><f>' +
+    xml(expression) +
+    '</f><v>' +
+    (cached ?? '') +
+    '</v></c>'
+  let items = text(parts[inventory]),
+    stats = text(parts[summary])
+  for (let r = 6; r <= 17; r++) {
+    const ref = 'I' + r
+    items = items.replace(
+      '<c r="' + ref + '" s="9"/>',
+      formula(ref, 'IF(ISNUMBER(F' + r + '),F' + r + '-E' + r + ',"")', r === 6 ? 0 : null),
+    )
+  }
+  for (let group = 0; group < 4; group++) {
+    const r = group + 6,
+      lo = group === 3 ? 6 : 6 + group * 4,
+      hi = group === 3 ? 17 : lo + 3
+    const range = (c: string) => sheet + '!' + c + lo + ':' + c + hi
+    const perStore = group === 3 ? 12 : 4
+    const reported = group === 0 || group === 3 ? 1 : 0
+    const fixed: [string, string, number][] = [
+      ['C', 'COUNT(' + range('F') + ')', reported],
+      ['D', 'SUM(' + range('F') + ')', reported * 24],
+      ['E', perStore + '-C' + r, perStore - reported],
+      ['F', 'SUM(' + range('I') + ')', 0],
+    ]
+    for (const [col, expr, cache] of fixed) {
+      const ref = col + r
+      stats = stats.replace('<c r="' + ref + '" s="9"/>', formula(ref, expr, cache))
+    }
+  }
+  parts[inventory] = enc.encode(items)
+  parts[summary] = enc.encode(stats)
+  return pack(parts)
+}
 
 // Real XLSX bytes travel through the very same path as an uploaded collection.
 export function example(lang: Lang) {
@@ -10,8 +60,8 @@ export function example(lang: Lang) {
   const title = t('Weekly stocktake', '每周门店盘点')
   const sheet = t('Inventory', '库存')
   const fields = t(
-    'Stock ID|Store|Product|Expected|Counted|Note|Buyer notes',
-    '货号|门店|品名|账面数|实盘数|备注|采购内部信息',
+    'Stock ID|Store|Product|Expected|Counted|Note|Buyer notes|Difference',
+    '货号|门店|品名|账面数|实盘数|备注|采购内部信息|差异',
   ).split('|')
   const [id, store, product, expected, count, note] = fields
   const items = t(
@@ -35,7 +85,22 @@ export function example(lang: Lang) {
     '',
     'PRIVATE-' + (800 + i),
   ])
-  const master = { name: title + '.xlsx', bytes: tables([{ name: sheet, title, cols, data }]) }
+  const totalsSheet = {
+    name: t('Summary', '汇总'),
+    title: t('Stocktake by store', '各门店盘点汇总'),
+    subtitle: t('Differences include counted items only.', '差异仅统计已填报的货品。'),
+    cols: t(
+      'Store|Rows counted|Units counted|Missing rows|Net difference',
+      '门店|已盘点行|实盘总数|待盘点行|数量差异',
+    )
+      .split('|')
+      .map((name) => ({ name, width: 20 })),
+    data: [...locations, t('All stores', '全部门店')].map((name) => [name, null, null, null, null]),
+  }
+  const master = {
+    name: title + '.xlsx',
+    bytes: calculatedSample(tables([{ name: sheet, title, cols, data }, totalsSheet]), lang),
+  }
   const plan: Plan = {
     sheet,
     header: 5,

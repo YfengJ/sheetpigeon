@@ -147,7 +147,7 @@ export function tables(sheets: Table[]) {
       `<Relationships xmlns="${pkg}"><Relationship Id="rId1" Type="${relationships}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
     'xl/workbook.xml':
       declaration +
-      `<workbook xmlns="${spreadsheet}" xmlns:r="${relationships}"><workbookPr date1904="${sheets[0].date1904 ? 1 : 0}"/><bookViews><workbookView/></bookViews><sheets>${sheets.map((s, i) => `<sheet name="${xml(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets><calcPr calcMode="autoNoTable" iterate="1" iterateCount="100" iterateDelta="0.001"/></workbook>`,
+      `<workbook xmlns="${spreadsheet}" xmlns:r="${relationships}"><workbookPr date1904="${sheets[0].date1904 ? 1 : 0}"/><bookViews><workbookView/></bookViews><sheets>${sheets.map((s, i) => `<sheet name="${xml(s.name)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets><calcPr calcMode="auto" fullCalcOnLoad="1"/></workbook>`,
     'xl/_rels/workbook.xml.rels':
       declaration +
       `<Relationships xmlns="${pkg}">${sheets.map((_, i) => `<Relationship Id="rId${i + 1}" Type="${relationships}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rStyles" Type="${relationships}/styles" Target="styles.xml"/></Relationships>`,

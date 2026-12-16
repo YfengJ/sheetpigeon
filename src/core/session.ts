@@ -28,6 +28,7 @@ export type Snapshot = {
   catalog?: Catalog
   problem?: { en: string; zh: string }
   plan?: Plan
+  suggestion?: Plan
   report?: Report
   columns?: string[]
   previews?: string[][][]
@@ -80,6 +81,28 @@ export class Session {
       this.catalog = catalog
     }
     return { ...this.baseSnapshot(grid, catalog), problem }
+  }
+  suggest(bytes: Uint8Array, sheet: string, header: number, end: number): Snapshot {
+    let source: Plan
+    try {
+      source = JSON.parse(text(bytes))
+    } catch {
+      throw new Problem(
+        'Use a valid SheetPigeon plan in JSON format.',
+        '请使用 JSON 格式的收表配置文件。',
+      )
+    }
+    const grid = sheet === this.grid.name ? this.grid : readGrid(this.book, sheet)
+    // Only reuse roles and validation rules. A recurring collection often
+    // changes length. Never silently apply last week's row bounds.
+    const draft = { ...source, sheet, header, end }
+    prepare(grid, draft, this.hash)
+    const { mode, keys, group, show, edit } = draft
+    const clean = edit.map(({ name, rule, required }) => ({ name, rule, required }))
+    return {
+      ...this.baseSnapshot(grid, inspect(grid, header, end)),
+      suggestion: { sheet, header, end, mode, keys, group, show, edit: clean },
+    }
   }
   configure(plan: Plan, progress?: (i: number) => void) {
     const grid = this.grid.name === plan.sheet ? this.grid : readGrid(this.book, plan.sheet)
