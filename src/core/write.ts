@@ -2,8 +2,22 @@ import { coord, colName, need, valueText, type Rule, type Value } from './common
 import { pack } from './archive.ts'
 import { declaration, excelText, relationships, spreadsheet, xml } from './xml.ts'
 
-export type Column = { name: string; edit?: Rule; text?: boolean; date?: boolean; width?: number }
-export type Table = { name: string; title: string; cols: Column[]; data: Value[][]; date1904?: boolean }
+export type Column = {
+  name: string
+  edit?: Rule
+  required?: boolean
+  text?: boolean
+  date?: boolean
+  width?: number
+}
+export type Table = {
+  name: string
+  title: string
+  subtitle?: string
+  cols: Column[]
+  data: Value[][]
+  date1904?: boolean
+}
 export function cellXml(ref: string, value: Value, style: number, prefix = '') {
   const open = `<${prefix}c r="${ref}" s="${style}"`
   if (value === null) return open + '/>'
@@ -54,7 +68,7 @@ export const HEADER = 5
 function widthOf(v: Value) {
   return Array.from(valueText(v)).reduce((len, ch) => len + (ch.charCodeAt(0) > 255 ? 2 : 1), 0)
 }
-function sheetXml({ title, name, cols, data }: Table) {
+function sheetXml({ title, subtitle, name, cols, data }: Table) {
   const last = colName(cols.length + 1),
     bottom = data.length + HEADER
   need(
@@ -78,7 +92,7 @@ function sheetXml({ title, name, cols, data }: Table) {
   )
   const rows = [
     `<row r="2" ht="23" customHeight="1">${cols.map((_, i) => cellXml(coord(2, i + 2), i === 0 ? title : null, 1)).join('')}</row>`,
-    `<row r="3">${cellXml('B3', name, 0)}</row>`,
+    `<row r="3">${cellXml('B3', subtitle ?? name, 0)}</row>`,
     `<row r="5" ht="18" customHeight="1">${cols.map((c, i) => cellXml(coord(5, i + 2), c.name, c.edit ? 3 : 2)).join('')}</row>`,
   ]
   data.forEach((row, i) => {
@@ -97,7 +111,7 @@ function sheetXml({ title, name, cols, data }: Table) {
         ? '<formula1>0</formula1>'
         : '<formula1>-1E+307</formula1><formula2>1E+307</formula2>'
     return [
-      `<dataValidation type="${kind}" operator="${op}" allowBlank="1" showErrorMessage="1" sqref="${col}6:${col}${bottom}">${bounds}</dataValidation>`,
+      `<dataValidation type="${kind}" operator="${op}" allowBlank="${c.required ? 0 : 1}" showErrorMessage="1" sqref="${col}6:${col}${bottom}">${bounds}</dataValidation>`,
     ]
   })
   return (

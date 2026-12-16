@@ -107,7 +107,7 @@ export function inspect(grid: Grid, header = headerGuess(grid), end?: number): C
   )
   const fields = labels(head, grid.date1904)
   need(
-    fields.length <= limits.columns,
+    fields.length > 0 && fields.length <= limits.columns,
     'Choose a table with up to 256 named columns.',
     '请选择列数不超过 256 的表。',
   )
@@ -188,16 +188,16 @@ export function inspect(grid: Grid, header = headerGuess(grid), end?: number): C
   const good = headers.filter((f) => !f.reason && !f.empty)
   const unique = good.filter((f) => f.repeats === 0)
   const suggestedKey =
-    (
-      unique.find((f) =>
-        /(^id$|[\s_-]id$|code$|sku$|number$|编号|学号|工号|单号|编码|序号|货号)/i.test(f.name),
-      ) ?? unique[0]
+    unique.find((f) =>
+      /(^id$|^(stock|record|student|product|item|employee|order|store)[\s_-]*(id|code|number)$|^sku$|^(编号|学号|工号|订单号|编码|序号|货号|商品编码|产品编码)$)/i.test(
+        f.name,
+      ),
     )?.name ?? ''
   const suggestedGroup =
     good.find(
       (f) =>
         f.name !== suggestedKey &&
-        /门店|分部|部门|班级|学院|负责人|区域|小组|store|team|branch|department|group|location|region/i.test(
+        /^(门店|分部|部门|班级|学院|区域|小组|store|team|branch|department|group|location|region)$/i.test(
           f.name,
         ),
     )?.name ?? ''
@@ -219,6 +219,29 @@ export function inspect(grid: Grid, header = headerGuess(grid), end?: number): C
   }
 }
 export function prepare(grid: Grid, plan: Plan, masterHash: string): Batch {
+  const namesOK = (xs: unknown) =>
+    Array.isArray(xs) &&
+    xs.length <= limits.columns &&
+    xs.every((x) => typeof x === 'string' && x.length > 0)
+  need(
+    plan &&
+      typeof plan.sheet === 'string' &&
+      Number.isInteger(plan.header) &&
+      (plan.end === undefined || Number.isInteger(plan.end)) &&
+      (plan.group === undefined || typeof plan.group === 'string') &&
+      namesOK(plan.keys) &&
+      namesOK(plan.show) &&
+      Array.isArray(plan.edit) &&
+      plan.edit.length <= limits.columns &&
+      plan.edit.every(
+        (f) =>
+          f &&
+          typeof f.name === 'string' &&
+          (f.required === undefined || typeof f.required === 'boolean'),
+      ),
+    'Invalid collection plan. Check the JSON fields and data types.',
+    '收表配置无效，请检查 JSON 字段和类型。',
+  )
   need(
     grid.name === plan.sheet && !grid.protected,
     'Choose an unprotected sheet in the master.',
@@ -314,11 +337,20 @@ export function prepare(grid: Grid, plan: Plan, masterHash: string): Batch {
     'Choose a grouping column with at most 200 groups.',
     '最多支持 200 组，请更换分组列。',
   )
+  if (plan.mode === 'tagged')
+    need(
+      [...groups.values()].every(
+        (records) => (records.length + 2) * (names.length + 1) + 1 <= limits.cells,
+      ),
+      'One form would be too large to collect. Choose a grouping column or share fewer fields.',
+      '某份分发表过大，无法回收。请添加分组列或减少分享的字段。',
+    )
   return { grid, plan, cols, kinds, rows, groups, names, id }
 }
-function projected(c: Cell | undefined): Value {
-  if (!c) return null
-  if (c.format && /^0{2,30}$/.test(c.format) && typeof c.v === 'number') return display(c)
+function projected(c: Cell | undefined, col: Column, epoch: boolean): Value {
+  if (!c || c.v === null) return null
+  if ((c.date && !col.date) || col.text || (typeof c.v === 'number' && /^0{2,30}$/.test(c.format ?? '')))
+    return display(c, epoch)
   return c.v
 }
 export function formData(batch: Batch, group: string, lang: Lang = 'en', only?: Set<string>) {
@@ -326,22 +358,29 @@ export function formData(batch: Batch, group: string, lang: Lang = 'en', only?: 
   const people = batch.groups.get(group)?.filter((r) => !only || only.has(r.key))
   need(people?.length, 'No rows to include.', '没有符合条件的行。')
   const cols: Column[] = batch.names.map((name) => {
-    const edit = batch.plan.edit.find((f) => f.name === name)?.rule
+    const field = batch.plan.edit.find((f) => f.name === name)
+    const edit = field?.rule
     const kind = batch.kinds.get(name)
     return {
       name,
       edit,
-      text: edit === 'text' || (!edit && kind === 'text') || batch.plan.keys.includes(name),
-      date: edit === 'date' || ((!edit || edit === 'same') && kind === 'date'),
+      required: field?.required,
+      text:
+        edit === 'text' ||
+        ((!edit || edit === 'same') && kind === 'text') ||
+        batch.plan.keys.includes(name),
+      date:
+        edit === 'date' ||
+        ((!edit || edit === 'same') && kind === 'date' && !batch.plan.keys.includes(name)),
     }
   })
   if (batch.plan.mode === 'tagged') cols.push({ name: TAG, text: true, width: 30 })
   const data = people.map((rec) => {
-    const row: Value[] = batch.names.map((name) => {
+    const row: Value[] = batch.names.map((name, i) => {
       const c = rec.row.cells.get(batch.cols.get(name)!)
       if (batch.plan.keys.includes(name) || name === batch.plan.group)
         return keyValue(c, batch.grid.date1904)
-      return projected(c)
+      return projected(c, cols[i], batch.grid.date1904)
     })
     if (batch.plan.mode === 'tagged') row.push(rec.tag)
     return row
@@ -349,7 +388,14 @@ export function formData(batch: Batch, group: string, lang: Lang = 'en', only?: 
   const title =
     (group ? group + '   /   ' : '') +
     t('Update the yellow columns and return this file', '请填写黄色列，保留编号后回传本文件')
-  return { name: t('Reply', '回表'), title, cols, data, date1904: batch.grid.date1904 }
+  const required = batch.plan.edit.filter((f) => f.required).map((f) => f.name)
+  const subtitle = required.length
+    ? t('Required fields  ·  ', '必填列  ·  ') + required.join(' / ')
+    : t(
+        'Keep the ID and all column headings. Leave a cell blank to keep the original value.',
+        '请保留编号和列名。留空时保留原值，填 0 会更新为零。',
+      )
+  return { name: t('Reply', '回表'), title, subtitle, cols, data, date1904: batch.grid.date1904 }
 }
 export function formFiles(batch: Batch, lang: Lang = 'en', only?: Set<string>) {
   const files: Record<string, Uint8Array> = Object.create(null)

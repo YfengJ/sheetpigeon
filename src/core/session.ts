@@ -1,5 +1,6 @@
 import {
   digest,
+  display,
   local,
   limits,
   need,
@@ -59,23 +60,26 @@ export class Session {
     this.grid = readGrid(this.book, chosen)
   }
   setup(sheet?: string, header?: number, end?: number): Snapshot {
-    if (sheet && this.grid.name !== sheet) this.grid = readGrid(this.book, sheet)
-    let problem
-    this.catalog = undefined
+    // Previewing another sheet or range must never discard a live collection.
+    // Commit the new setup only after configure() has successfully rechecked it.
+    const grid = sheet && this.grid.name !== sheet ? readGrid(this.book, sheet) : this.grid
+    let problem, catalog
     try {
       need(
-        !this.grid.protected,
+        !grid.protected,
         'This sheet is protected. Select another sheet or unprotect it first.',
         '工作表已受保护，请换一张工作表或先取消保护。',
       )
-      this.catalog = inspect(this.grid, header, end)
+      catalog = inspect(grid, header, end)
     } catch (err) {
       if (!(err instanceof Problem)) throw err
       problem = { en: err.message, zh: err.zh }
     }
-    this.batch = undefined
-    this.report = undefined
-    return { ...this.snapshot(), problem }
+    if (!this.batch) {
+      this.grid = grid
+      this.catalog = catalog
+    }
+    return { ...this.baseSnapshot(grid, catalog), problem }
   }
   configure(plan: Plan, progress?: (i: number) => void) {
     const grid = this.grid.name === plan.sheet ? this.grid : readGrid(this.book, plan.sheet)
@@ -106,30 +110,34 @@ export class Session {
     this.report = report
     return this.snapshot()
   }
-  snapshot(): Snapshot {
+  private baseSnapshot(grid: Grid, catalog?: Catalog): Snapshot {
     const visible = this.book.tabs.filter((t) => !t.hidden)
-    const s: Snapshot = {
+    return {
       master: this.master.name,
       size: this.master.bytes.length,
       external: this.book.external,
       tabs: visible.map((t) => t.name),
       hiddenSheets: this.book.tabs.length - visible.length,
-      sheet: this.grid.name,
-      catalog: this.catalog,
+      sheet: grid.name,
+      catalog,
     }
+  }
+  snapshot(): Snapshot {
+    const s = this.baseSnapshot(this.grid, this.catalog)
     if (this.batch && this.report) {
       s.plan = this.batch.plan
       s.report = this.report
       const batch = this.batch
       s.columns = batch.names
-      s.previews = Array.from(batch.groups.keys()).map((group) => {
-        const info = formData(batch, group)
-        return info.data
+      s.previews = Array.from(batch.groups.values(), (records) =>
+        records
           .slice(0, 5)
-          .map((row) =>
-            row.slice(0, batch.names.length).map((v) => (v == null ? '' : String(v).slice(0, 140))),
-          )
-      })
+          .map(({ row }) =>
+            batch.names.map((name) =>
+              display(row.cells.get(batch.cols.get(name)!), batch.grid.date1904).slice(0, 140),
+            ),
+          ),
+      )
     }
     return s
   }
@@ -208,6 +216,7 @@ export function resume(bytes: Uint8Array) {
       check(typeof f.name === 'string' && f.name.length <= 4096 && data && digest(data) === f.hash)
       return { name: f.name, bytes: data }
     }
+    check(meta.plan && typeof meta.plan.sheet === 'string')
     const session = new Session(file(meta.master, 0), meta.plan.sheet)
     session.files = meta.files.map((f: { name: string; hash: string }, i: number) => file(f, i + 1))
     const snapshot = session.configure(meta.plan)

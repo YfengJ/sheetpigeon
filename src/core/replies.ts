@@ -436,7 +436,10 @@ function analyzeFile(
         continue
       }
       done.add(name)
-      if (v === old?.v) continue
+      // Re-saving an untouched form can change the storage type (e.g. 12 -> '12').
+      // Do not propose a type-only edit when the visible value is unchanged.
+      if (v === old?.v || (old && display(cell, grid.date1904) === display(old, batch.grid.date1904)))
+        continue
       stat.proposed++
       const addr = coord(record.row.n, index)
       let change = updates.get(addr)
@@ -487,7 +490,8 @@ export function reconcile(batch: Batch, files: InputFile[], progress?: (index: n
   const updates = new Map<string, Change>(),
     received = new Map<string, Set<string>>()
   const hashes = new Set<string>()
-  let total = 0
+  let total = 0,
+    proposed = 0
   need(files.length <= limits.files, 'Too many reply files.', '回表文件过多。')
   for (const file of files) {
     total += file.bytes.length
@@ -512,12 +516,14 @@ export function reconcile(batch: Batch, files: InputFile[], progress?: (index: n
       })
     } else {
       hashes.add(hash)
-      report.files.push(analyzeFile(batch, file, report, updates, received))
+      const stats = analyzeFile(batch, file, report, updates, received)
+      report.files.push(stats)
+      proposed += stats.proposed
     }
     need(
-      updates.size + report.issues.length <= 350000,
-      'Split this batch into smaller groups.',
-      '本批次改动或异常过多，请分批处理。',
+      proposed + report.issues.length <= 150000,
+      'More than 150,000 submitted changes and notes. Split this collection into smaller batches.',
+      '本批次填报改动和提示超过 15 万项，请分批处理。',
     )
     progress?.(report.files.length)
   }

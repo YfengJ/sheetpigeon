@@ -158,5 +158,17 @@ export function audit(batch: Batch, report: Report, decisions: Decisions, lang: 
       ]),
     ),
   ]
-  return tables(tablesOut)
+  // A review record is much wider than its source row. Keep each tab readable
+  // even if several recipients propose values for every row in a large batch.
+  return tables(
+    tablesOut.flatMap((table) => {
+      const limit = 40000
+      if (table.data.length <= limit) return [table]
+      return Array.from({ length: Math.ceil(table.data.length / limit) }, (_, i) => ({
+        ...table,
+        name: table.name + ' ' + (i + 1),
+        data: table.data.slice(i * limit, (i + 1) * limit),
+      }))
+    }),
+  )
 }
