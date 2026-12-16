@@ -15,6 +15,8 @@
     "test": "node --experimental-strip-types --test test/*.test.ts",
     "build": "npm run check && vite build && node --experimental-strip-types scripts/package.mjs",
     "preview": "vite preview",
+    "artwork": "node scripts/artwork.mjs",
+    "story": "node --experimental-strip-types scripts/story.mjs",
     "format": "prettier --write src test scripts vite.config.ts package.json tsconfig.json",
     "verify": "npm test && npm run build && npm run cli:test && npm run e2e -- chromium && npm run e2e -- firefox && npm run e2e -- webkit && npm run quality",
     "e2e": "node --experimental-strip-types scripts/e2e.mjs",

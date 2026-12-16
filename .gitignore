@@ -8,3 +8,15 @@ output/
 playwright-report/
 test-results/
 *.pigeon
+
+# Local workbooks and private collection output
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+*.zip
+!examples/SheetPigeon-en.zip
+!examples/SheetPigeon-zh.zip
+review.json
+picks.json
+sheetpigeon.json

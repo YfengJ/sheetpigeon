@@ -97,3 +97,19 @@ for (const result of [bundle].flat())
         'Runtime dependency in CLI',
       )
   }
+
+const assets = ['sheetpigeon.html', 'sheetpigeon.mjs', 'SheetPigeon-en.zip', 'SheetPigeon-zh.zip']
+write(
+  'SHA256SUMS',
+  assets
+    .map(
+      (name) =>
+        createHash('sha256')
+          .update(readFileSync('dist/' + name))
+          .digest('hex') +
+        '  ' +
+        name +
+        '\n',
+    )
+    .join(''),
+)

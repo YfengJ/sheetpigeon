@@ -23,6 +23,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      - run: cd dist && sha256sum -c SHA256SUMS
       - run: npm run cli:test
       - run: npm run benchmark -- 30 100
       - run: npx playwright install --with-deps chromium firefox webkit --only-shell
