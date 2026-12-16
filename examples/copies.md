@@ -1,6 +1,6 @@
 # Already have the replies? · 先有回表，怎么合并
 
-[English files](https://github.com/YfengJ/sheetpigeon/releases/latest/download/SheetPigeon-copies-en.zip) · [下载中文样例](https://github.com/YfengJ/sheetpigeon/releases/latest/download/SheetPigeon-copies-zh.zip) · [中文步骤](#中文步骤)
+[English files](https://yfengj.github.io/sheetpigeon/SheetPigeon-copies-en.zip) · [下载中文样例](https://yfengj.github.io/sheetpigeon/SheetPigeon-copies-zh.zip) · [中文步骤](#中文步骤)
 
 Two campuses use the same asset codes. North returned an Excel workbook with the rows reversed and columns rearranged. South returned a tab-delimited CSV in UTF-16 with a note containing commas. The organizer gets one more CSV later. None of these fictional returns has a row tag.
 
@@ -25,7 +25,7 @@ There are nine changes after the late return. The other change is the equipment 
 
 两个园区都用 `001`、`002` 当资产号。北园交的是行列顺序调整过的 Excel，南园交的是带有中文备注的 UTF-16 制表符分隔文件，后面又补交了一次。以下文件均为虚构数据。
 
-1. 解压[中文样例](https://github.com/YfengJ/sheetpigeon/releases/latest/download/SheetPigeon-copies-zh.zip)，在[收表鸽](https://yfengj.github.io/sheetpigeon/#zh)打开 `master.xlsx`。
+1. 解压[中文样例](https://yfengj.github.io/sheetpigeon/SheetPigeon-copies-zh.zip)，在[收表鸽](https://yfengj.github.io/sheetpigeon/#zh)打开 `master.xlsx`。
 2. 选择「载入配置」，打开 `sheetpigeon.json`。确认使用「普通副本」，表头为第 5 行，末行为第 9 行。把「园区」和「资产号」一起当作编号，才能区分两个园区的同号设备。
 3. 进入收表页，只加入 `replies` 文件夹内的 `north.xlsx` 和 `south.csv`。CSV 请直接拖入，避免另存时把 `001` 改成 `1`。
 4. 核对改动。4 行都已匹配，「待收」里仍有南园 `002`，原因是件数已填 1，核对日期还没填。北园 `002` 的 0 是有效填报。
@@ -42,7 +42,7 @@ There are nine changes after the late return. The other change is the equipment 
 
 ## CLI · 命令行复现
 
-Place [sheetpigeon.mjs](https://github.com/YfengJ/sheetpigeon/releases/latest/download/sheetpigeon.mjs) in the extracted directory. Use `--lang zh` for Chinese output. / 将命令行文件放在解压后的目录中，命令末尾加 `--lang zh` 可生成中文核对记录。
+Use the current [sheetpigeon.mjs](https://yfengj.github.io/sheetpigeon/sheetpigeon.mjs) in the extracted directory. The UTF-16 example requires version 1.0.1 or later. Use `--lang zh` for Chinese output. / 此示例需要 1.0.1 或更新版本。在解压后的目录中下载上方的命令行文件，命令末尾加 `--lang zh` 可生成中文核对记录。
 
 ```sh
 node sheetpigeon.mjs merge master.xlsx replies --plan sheetpigeon.json --out first

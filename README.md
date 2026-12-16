@@ -32,7 +32,7 @@ The demo reads four real `.xlsx` files containing fictional data. You can repeat
 
 **Already sent out copies?** Choose **Existing copies** with the exact original workbook. Match by ID using the original column headings. Use this mode only for returns you trust. It cannot verify which batch produced an untagged row.
 
-[Try the two-campus example](examples/copies.md) · [Download the files](https://github.com/YfengJ/sheetpigeon/releases/latest/download/SheetPigeon-copies-en.zip). One campus sends Excel, the other sends CSV. Both use asset code `001`. Find one missing date and add a late reply.
+[Try the two-campus example](examples/copies.md) · [Download the files](https://yfengj.github.io/sheetpigeon/SheetPigeon-copies-en.zip). One campus sends Excel, the other sends CSV. Both use asset code `001`. Find one missing date and add a late reply.
 
 **Same job next week?** Export **Plan JSON** in Collect. In the new workbook, confirm its sheet and range, then use **Load plan**. Review the suggested fields before distributing the new forms.
 

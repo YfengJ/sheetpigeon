@@ -32,7 +32,7 @@
 
 **之前已经把表发出去了？** 打开当时的原表，选择「普通副本」，设置编号和填报列。请只处理你信任的回表。没有回表标识时，无法验证所属批次。
 
-[试试两园区设备归还样例](examples/copies.md#中文步骤) · [下载中文文件](https://github.com/YfengJ/sheetpigeon/releases/latest/download/SheetPigeon-copies-zh.zip)　北园交 Excel，南园交 CSV。两个园区的资产号都从 `001` 开始，补交一格日期后检查四行结果。
+[试试两园区设备归还样例](examples/copies.md#中文步骤) · [下载中文文件](https://yfengj.github.io/sheetpigeon/SheetPigeon-copies-zh.zip)　北园交 Excel，南园交 CSV。两个园区的资产号都从 `001` 开始，补交一格日期后检查四行结果。
 
 **每周都要收？** 在「收表」页导出配置。下周打开新总表，确认工作表与行范围，再在「列的用途」载入配置。工具按列名复用规则，分发前请重新核对范围。
 
