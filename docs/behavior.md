@@ -71,7 +71,9 @@ The separate audit workbook logs the submitted values, source locations, decisio
 
 These are ceilings. The browser, available memory, package size or the resulting export can impose tighter limits. Large batches work best on a desktop. Split wide tables into smaller collections when needed.
 
-Use unencrypted, unsigned `.xlsx` files with normal Office XML. Use UTF-8 for ZIP entry names. The reader supports ordinary stored or deflated ZIP32 archives. CSV accepts comma, semicolon or tab delimiters, quoted fields and embedded line breaks. It tries UTF-8 first, then GB18030 where the runtime supports that decoder. Convert older `.xls`, `.xlsb`, password-protected, signed and macro-enabled files to plain `.xlsx` using a trusted spreadsheet app first. Avoid unsupported content such as linked data types, complex array/spill inputs and unusual XML encodings.
+Use unencrypted, unsigned `.xlsx` files with normal Office XML. Use UTF-8 for ZIP entry names. The reader supports ordinary stored or deflated ZIP32 archives. Convert older `.xls`, `.xlsb`, password-protected, signed and macro-enabled files to plain `.xlsx` using a trusted spreadsheet app first. Avoid unsupported content such as linked data types, complex array/spill inputs and unusual XML encodings.
+
+CSV accepts comma, semicolon or tab separators, quoted fields and embedded line breaks. A byte order mark (BOM) identifies UTF-8, UTF-16LE or UTF-16BE. Without one, the reader tries UTF-8 and then GB18030 where available. It honors an initial `sep=;`, `sep=,` or `sep=` followed by a tab. Otherwise it samples the first 100 populated records, up to 65,536 characters, to match known headings and consistent field counts. Check the preview and use a clean header row when exporting ambiguous files. [Try mixed Excel and CSV replies](../examples/copies.md).
 
 ## Privacy boundary
 

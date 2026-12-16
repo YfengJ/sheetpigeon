@@ -189,6 +189,42 @@ async function withOwnFile() {
   await page.close()
   return merged
 }
+async function existingCopies() {
+  // Use Chinese data in the English UI to exercise Unicode throughout both paths.
+  const { page, act, file, get } = await open()
+  const sample = unpack(readFileSync('dist/SheetPigeon-copies-zh.zip'))
+  const upload = (path) => ({
+    name: path.split('/').at(-1),
+    mimeType: 'application/octet-stream',
+    buffer: Buffer.from(sample[path]),
+  })
+  await file(0, upload('master.xlsx'))
+  await page.getByLabel('Saved plan').setInputFiles(upload('sheetpigeon.json'))
+  await page.getByText(/Column settings loaded/).waitFor()
+  assert.equal(await page.getByLabel('园区 role').inputValue(), 'key')
+  assert.equal(await page.getByLabel('资产号 role').inputValue(), 'key')
+  await act('Continue to collection')
+  await page.getByLabel('Preview group').waitFor()
+  await file(1, [upload('replies/north.xlsx'), upload('replies/south.csv')])
+  await page.locator('.inItem').nth(1).waitFor()
+  const saved = resume(await get('Save project'))
+  assert.equal(saved.snapshot.report.pending.length, 1)
+  assert.deepEqual(saved.snapshot.report.pending[0].fields, ['核对日期'])
+  await file(1, upload('late.csv'))
+  await page.locator('.inItem').nth(2).waitFor()
+  await act('Review changes')
+  await act('Export results')
+  await page.getByRole('dialog').waitFor()
+  const copy = await get(/^Merged workbook only/)
+  const rows = readGrid(openBook(copy), '设备归还').rows.filter((r) => r.n > 5)
+  assert.deepEqual(
+    rows.map((r) => r.cells.get(5).v),
+    [2, 0, 1, 1],
+  )
+  assert.equal(rows[3].cells.get(6).v, Date.UTC(2026, 5, 14) / 86400000 + 25569)
+  await page.close()
+}
+
 async function plainCSV() {
   const { page, act, file, get } = await open()
   await file(0, join(input, 'Weekly stocktake.xlsx'))
@@ -236,6 +272,8 @@ try {
     console.log(name, fn.name, 'identical to CLI')
   }
   await plainCSV()
+  await existingCopies()
+  console.log(name, 'two campuses, UTF-16 CSV and a late confirmation passed')
   assert.deepEqual(issues, [])
   console.log(name, 'offline workflow and CSV warnings passed. Zero HTTP requests.')
 } finally {

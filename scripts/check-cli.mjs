@@ -35,6 +35,56 @@ try {
   assert.match(run(['--help']).stdout, /inspect/)
   run(['export'], 1)
   run(['merge', '--some-unknown-flag'], 1)
+  for (const lang of ['zh', 'en']) {
+    const sample = unpack(readFileSync('dist/SheetPigeon-copies-' + lang + '.zip'))
+    const prefix = 'copies-' + lang + '/'
+    mkdirSync(join(root, prefix, 'replies'), { recursive: true })
+    for (const [file, bytes] of Object.entries(sample)) save(prefix + file, bytes)
+    const received = json([
+      'merge',
+      prefix + 'master.xlsx',
+      prefix + 'replies',
+      '--plan',
+      prefix + 'sheetpigeon.json',
+      '--out',
+      prefix + 'review',
+      '--lang',
+      lang,
+    ])
+    assert.deepEqual(
+      [received.received, received.selected, received.outstanding, received.warnings],
+      [4, 8, 1, 0],
+    )
+    const pending = parse(prefix + 'review/review.json').pending
+    assert.equal(pending[0].row, 9)
+    assert.deepEqual(pending[0].fields, [lang === 'en' ? 'Checked on' : '核对日期'])
+    const late = json([
+      'merge',
+      prefix + 'review/review.pigeon',
+      prefix + 'late.csv',
+      '--out',
+      prefix + 'done',
+      '--lang',
+      lang,
+    ])
+    assert.deepEqual([late.selected, late.outstanding, late.warnings], [9, 0, 0])
+    const sheet = readGrid(
+      openBook(read(prefix + 'done/merged.xlsx')),
+      lang === 'en' ? 'Returns' : '设备归还',
+    )
+    const rows = sheet.rows.filter((r) => r.n > 5)
+    assert.deepEqual(
+      rows.map((r) => r.cells.get(5).v),
+      [2, 0, 1, 1],
+    )
+    assert.ok(rows[2].cells.get(7).v.includes(','))
+    assert.equal(rows[3].cells.get(6).v, Date.UTC(2026, 5, 14) / 86400000 + 25569)
+    assert.equal(rows[2].cells.get(8).v, 3600)
+    assert.equal(
+      parse(prefix + 'done/review.json').changes.find((c) => c.ref === 'F9').variants[0].sources[0].cell,
+      'E3',
+    )
+  }
   const demo = json(['example', '--out', 'demo', '--lang', 'zh'])
   assert.equal(demo.files.length, 7)
   const master = 'demo/每周门店盘点.xlsx'

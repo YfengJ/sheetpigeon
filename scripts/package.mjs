@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { build } from 'vite'
 import assert from 'node:assert/strict'
 import { exampleFiles } from '../src/demo.ts'
+import { existingCopies } from './copies.mjs'
 
 const read = (name) => readFileSync(name, 'utf8')
 const write = (name, value) => writeFileSync('dist/' + name, value)
@@ -59,7 +60,10 @@ write('index.html', html.replace('<head>', head(false)))
 write('licenses.txt', notices)
 write('.nojekyll', '')
 console.log('Offline application ' + (Buffer.byteLength(portable) / 1024).toFixed(1) + ' KiB')
-for (const lang of ['en', 'zh']) write('SheetPigeon-' + lang + '.zip', exampleFiles(lang))
+for (const lang of ['en', 'zh']) {
+  write('SheetPigeon-' + lang + '.zip', exampleFiles(lang))
+  write('SheetPigeon-copies-' + lang + '.zip', existingCopies(lang))
+}
 
 // One Node module, with only built-in imports. No package installation needed.
 mkdirSync('dist', { recursive: true })
@@ -98,7 +102,14 @@ for (const result of [bundle].flat())
       )
   }
 
-const assets = ['sheetpigeon.html', 'sheetpigeon.mjs', 'SheetPigeon-en.zip', 'SheetPigeon-zh.zip']
+const assets = [
+  'sheetpigeon.html',
+  'sheetpigeon.mjs',
+  'SheetPigeon-en.zip',
+  'SheetPigeon-zh.zip',
+  'SheetPigeon-copies-en.zip',
+  'SheetPigeon-copies-zh.zip',
+]
 write(
   'SHA256SUMS',
   assets

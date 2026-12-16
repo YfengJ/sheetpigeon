@@ -1,6 +1,6 @@
 {
   "name": "sheetpigeon",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
   "description": "Split one Excel workbook by team and reconcile returned edits by key, with conflict review and a change log.",
   "type": "module",
