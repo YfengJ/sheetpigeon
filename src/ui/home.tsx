@@ -340,7 +340,7 @@ export function Home({
           SheetPigeon
         </span>
         {offlineApp && (
-          <a href={offlineApp} download>
+          <a href={offlineApp} download="sheetpigeon.html">
             {t('Offline app', '离线版')}
           </a>
         )}

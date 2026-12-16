@@ -3,7 +3,7 @@ import { AxeBuilder } from '@axe-core/playwright'
 import { preview } from 'vite'
 import { strict as assert } from 'node:assert'
 import { tables } from '../src/core/write.ts'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, readFileSync } from 'node:fs'
 const server = await preview({ preview: { port: 5406, host: '127.0.0.1' }, logLevel: 'error' })
 const url = server.resolvedUrls.local[0]
 const browser = await chromium.launch()
@@ -76,6 +76,12 @@ async function suite(language) {
     await page.setViewportSize({ width: 1280, height: 845 })
   }
   await check('home')
+  for (const selector of ['header .offlineLink', 'footer a[download]']) {
+    const [d] = await Promise.all([page.waitForEvent('download'), page.locator(selector).click()])
+    assert.equal(d.suggestedFilename(), 'sheetpigeon.html')
+    assert.deepEqual(readFileSync(await d.path()), readFileSync('dist/sheetpigeon.html'))
+  }
+  await page.evaluate(() => window.scrollTo(0, 0))
   await click('.helpBtn')
   await check('help')
   await page.keyboard.press('Escape')

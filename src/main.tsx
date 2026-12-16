@@ -363,7 +363,7 @@ function App() {
           )}
           <nav>
             {!state && offlineApp && (
-              <a class="offlineLink" href={offlineApp} download>
+              <a class="offlineLink" href={offlineApp} download="sheetpigeon.html">
                 <I icon={Download} s={16} />
                 {t('Offline app', '离线版')}
               </a>
