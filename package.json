@@ -1,0 +1,36 @@
+{
+  "name": "sheetpigeon",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Split one Excel workbook by team and reconcile returned edits by key, with conflict review and a change log.",
+  "type": "module",
+  "repository": "github:YfengJ/sheetpigeon",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "vite",
+    "check": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test test/*.test.ts",
+    "build": "npm run check && vite build && node scripts/package.mjs",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "5.3.1",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@noble/hashes": "2.5.0",
+    "fflate": "0.8.4",
+    "lucide": "1.93.0",
+    "preact": "11.3.0",
+    "saxes": "6.0.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@types/node": "26.6.12",
+    "playwright": "1.66.0",
+    "prettier": "3.10.3",
+    "typescript": "7.0.2",
+    "vite": "8.4.4"
+  }
+}
